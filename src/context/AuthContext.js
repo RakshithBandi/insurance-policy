@@ -19,6 +19,24 @@ export const AuthProvider = ({ children }) => {
     }
   }, [i18n]);
 
+  // Function to check if user account is expired
+  const isAccountExpired = useCallback((user) => {
+    if (!user || !user.expiryDate) return false;
+    const today = new Date();
+    const expiryDate = new Date(user.expiryDate);
+    return today > expiryDate;
+  }, []);
+
+  // Function to get days until expiry
+  const getDaysUntilExpiry = useCallback((user) => {
+    if (!user || !user.expiryDate) return null;
+    const today = new Date();
+    const expiryDate = new Date(user.expiryDate);
+    const diffTime = expiryDate - today;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays > 0 ? diffDays : 0;
+  }, []);
+
   // Mock function to get user data from backend (including language preference)
   const getUserData = (email) => {
     // In a real app, this would fetch user data from your backend
@@ -30,6 +48,8 @@ export const AuthProvider = ({ children }) => {
         email: 'rajesh@client.com',
         role: 'renewals_specialist',
         portalLanguage: 'en', // English preference
+        expiryDate: '2025-12-31', // Account expires on Dec 31, 2025
+        status: 'active',
         permissions: [
           // Renewals Module Only
           'dashboard', 'upload', 'cases', 'closed-cases', 'policy-timeline', 'logs',
@@ -43,6 +63,8 @@ export const AuthProvider = ({ children }) => {
         email: 'priya@client.com',
         role: 'all_modules_manager',
         portalLanguage: 'en', // English preference
+        expiryDate: '2025-06-30', // Account expires on June 30, 2025
+        status: 'active',
         permissions: [
           // Core Pages (excluding Renewals module - no cases, closed-cases, policy-timeline, logs)
           'dashboard', 'upload', 'claims',
@@ -60,7 +82,7 @@ export const AuthProvider = ({ children }) => {
           // WhatsApp Pages
           'whatsapp-flow',
           // Automation & Tools
-          'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording',
+          'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording', 'call_quality_monitoring',
           // Admin Pages
           'settings', 'billing', 'users',
           // Personal Pages
@@ -73,6 +95,8 @@ export const AuthProvider = ({ children }) => {
         email: 'admin@client.com',
         role: 'admin',
         portalLanguage: 'en', // English preference
+        expiryDate: null, // Admin accounts don't expire
+        status: 'active',
         permissions: [
           // Full access to all modules
           'dashboard', 'upload', 'cases', 'closed-cases', 'policy-timeline', 'logs', 'claims',
@@ -89,7 +113,7 @@ export const AuthProvider = ({ children }) => {
           'campaigns', 'templates', 'survey-designer', 'whatsapp-flow',
           'renewal-email-manager', 'renewal-whatsapp-manager',
           // Automation & Tools
-          'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording',
+          'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording', 'call_quality_monitoring',
           // Admin
           'settings', 'billing', 'users', 'profile'
         ]
@@ -117,6 +141,14 @@ export const AuthProvider = ({ children }) => {
           // For demo, we'll use a stored email or default
           const storedEmail = localStorage.getItem('userEmail') || 'admin@client.com';
           const userData = getUserData(storedEmail);
+          
+          // Check if account is expired
+          if (isAccountExpired(userData)) {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('userEmail');
+            return;
+          }
+          
           setCurrentUser(userData);
           applyUserLanguage(userData);
         }
@@ -148,6 +180,12 @@ export const AuthProvider = ({ children }) => {
         // For demo, we'll just consider any login attempt successful
         
         const userData = getUserData(email);
+        
+        // Check if account is expired
+        if (isAccountExpired(userData)) {
+          resolve({ success: false, message: 'Your account has expired. Please contact administrator.' });
+          return;
+        }
         
         // For non-MFA logins, we need to set the token and user here
         const savedSettings = localStorage.getItem('userSettings');
@@ -215,7 +253,9 @@ export const AuthProvider = ({ children }) => {
     logout,
     loading,
     isAuthenticated: !!currentUser,
-    verifyMfaOtp
+    verifyMfaOtp,
+    isAccountExpired,
+    getDaysUntilExpiry
   };
 
   return (

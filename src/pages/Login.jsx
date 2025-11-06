@@ -242,11 +242,13 @@ const Login = () => {
                 {error && (
                   <Grow in={Boolean(error)}>
                     <Alert 
-                      severity="error" 
+                      severity={error.includes('expired') ? 'warning' : 'error'}
                       sx={{ 
                         mb: 3, 
                         borderRadius: 2,
-                        boxShadow: '0 4px 12px rgba(244, 67, 54, 0.1)'
+                        boxShadow: error.includes('expired') 
+                          ? '0 4px 12px rgba(255, 152, 0, 0.1)'
+                          : '0 4px 12px rgba(244, 67, 54, 0.1)'
                       }}
                     >
                       {error}

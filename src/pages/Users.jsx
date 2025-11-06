@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Typography, TextField, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, IconButton, Switch, FormControl, InputLabel, Select, MenuItem, Dialog, DialogTitle, DialogContent, DialogActions, Tooltip } from '@mui/material';
+import { Box, Typography, TextField, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, IconButton, Switch, FormControl, InputLabel, Select, MenuItem, Dialog, DialogTitle, DialogContent, DialogActions, Tooltip, Chip } from '@mui/material';
 import { Edit as EditIcon, Delete as DeleteIcon, Add as AddIcon, Refresh as RefreshIcon } from '@mui/icons-material';
 
 const Users = () => {
@@ -9,18 +9,52 @@ const Users = () => {
   const [isEditMode, setIsEditMode] = useState(false);
 
   useEffect(() => {
-    // Mock user data
+    // Mock user data with expiry dates
     setUsers([
-      { id: 1, name: 'Admin User', email: 'admin@example.com', phone: '123-456-7890', role: 'Admin', active: true },
-      { id: 2, name: 'Regular User', email: 'user@example.com', phone: '098-765-4321', role: 'User', active: true },
-      { id: 3, name: 'Inactive User', email: 'inactive@example.com', phone: '555-555-5555', role: 'User', active: false },
+      { id: 1, name: 'Admin User', email: 'admin@example.com', phone: '123-456-7890', role: 'Admin', active: true, expiryDate: null },
+      { id: 2, name: 'Regular User', email: 'user@example.com', phone: '098-765-4321', role: 'User', active: true, expiryDate: '2025-12-31' },
+      { id: 3, name: 'Inactive User', email: 'inactive@example.com', phone: '555-555-5555', role: 'User', active: false, expiryDate: '2024-06-30' },
+      { id: 4, name: 'Expired User', email: 'expired@example.com', phone: '111-222-3333', role: 'User', active: true, expiryDate: '2024-01-15' },
     ]);
   }, []);
 
   const handleAddUser = () => {
-    setCurrentUser({ id: users.length + 1, name: '', email: '', phone: '', role: 'User', active: true });
+    setCurrentUser({ id: users.length + 1, name: '', email: '', phone: '', role: 'User', active: true, expiryDate: '' });
     setIsEditMode(false);
     setOpenDialog(true);
+  };
+
+  const getUserStatus = (user) => {
+    if (!user.active) return 'inactive';
+    if (!user.expiryDate) return 'active';
+    
+    const today = new Date();
+    const expiryDate = new Date(user.expiryDate);
+    
+    if (today > expiryDate) return 'expired';
+    
+    const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+    if (daysUntilExpiry <= 7) return 'expiring';
+    
+    return 'active';
+  };
+
+  const getStatusChip = (user) => {
+    const status = getUserStatus(user);
+    const statusConfig = {
+      active: { label: 'Active', color: 'success' },
+      inactive: { label: 'Inactive', color: 'default' },
+      expired: { label: 'Expired', color: 'error' },
+      expiring: { label: 'Expiring Soon', color: 'warning' }
+    };
+    
+    return (
+      <Chip 
+        label={statusConfig[status].label} 
+        color={statusConfig[status].color} 
+        size="small"
+      />
+    );
   };
 
   const handleEditUser = (user) => {
@@ -57,8 +91,11 @@ const Users = () => {
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setCurrentUser({ ...currentUser, [name]: value });
+    const { name, value, type, checked } = e.target;
+    setCurrentUser(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
   };
 
   return (
@@ -77,7 +114,8 @@ const Users = () => {
               <TableCell>Email</TableCell>
               <TableCell>Phone</TableCell>
               <TableCell>Role</TableCell>
-              <TableCell>Active</TableCell>
+              <TableCell>Expiry Date</TableCell>
+              <TableCell>Status</TableCell>
               <TableCell align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
@@ -90,11 +128,10 @@ const Users = () => {
                 <TableCell>{user.phone}</TableCell>
                 <TableCell>{user.role}</TableCell>
                 <TableCell>
-                  <Switch
-                    checked={user.active}
-                    onChange={() => handleToggleActive(user.id)}
-                    color="primary"
-                  />
+                  {user.expiryDate ? new Date(user.expiryDate).toLocaleDateString() : 'No Expiry'}
+                </TableCell>
+                <TableCell>
+                  {getStatusChip(user)}
                 </TableCell>
                 <TableCell align="right">
                   <IconButton onClick={() => handleEditUser(user)} color="primary">
@@ -110,34 +147,37 @@ const Users = () => {
         </Table>
       </TableContainer>
 
-      <Dialog open={openDialog} onClose={handleCloseDialog}>
+      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
         <DialogTitle>{isEditMode ? 'Edit User' : 'Add New User'}</DialogTitle>
         <DialogContent>
           {currentUser && (
-            <Box component="form" sx={{ '& .MuiTextField-root': { m: 1, width: '25ch' } }}>
+            <Box component="form" sx={{ pt: 2 }}>
               <TextField
                 name="name"
                 label="Name"
-                value={currentUser.name}
+                value={currentUser.name || ''}
                 onChange={handleChange}
                 fullWidth
                 margin="normal"
+                autoComplete="off"
               />
               <TextField
                 name="email"
                 label="Email"
-                value={currentUser.email}
+                value={currentUser.email || ''}
                 onChange={handleChange}
                 fullWidth
                 margin="normal"
+                autoComplete="off"
               />
               <TextField
                 name="phone"
                 label="Phone"
-                value={currentUser.phone}
+                value={currentUser.phone || ''}
                 onChange={handleChange}
                 fullWidth
                 margin="normal"
+                autoComplete="off"
               />
               <FormControl fullWidth margin="normal">
                 <InputLabel>Role</InputLabel>
@@ -151,6 +191,17 @@ const Users = () => {
                   <MenuItem value="User">User</MenuItem>
                 </Select>
               </FormControl>
+              <TextField
+                name="expiryDate"
+                label="Expiry Date"
+                type="date"
+                value={currentUser.expiryDate || ''}
+                onChange={handleChange}
+                fullWidth
+                margin="normal"
+                InputLabelProps={{ shrink: true }}
+                helperText="Leave empty for no expiry"
+              />
             </Box>
           )}
         </DialogContent>

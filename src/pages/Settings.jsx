@@ -95,6 +95,7 @@ import DedupeSettings from '../components/settings/DedupeSettings';
 import AdminSettings from '../components/settings/AdminSettings';
 import AutoAssignmentSettings from '../components/settings/AutoAssignmentSettings';
 import SLASettings from '../components/settings/SLASettings';
+
 import { supportedLanguages } from '../i18n';
 
 // Tab Panel Component
@@ -704,6 +705,7 @@ const Settings = () => {
     { label: 'Deduplication', icon: <MergeIcon /> },
     { label: 'User Management', icon: <GroupIcon /> },
     { label: 'System', icon: <StorageIcon /> },
+
     { label: 'Knowledge/Process Folder', icon: <FolderIcon /> },
     { label: 'Auto-Assignment', icon: <AssignmentIndIcon /> },
     { label: 'SLA Management', icon: <TimerIcon /> },
@@ -4587,6 +4589,8 @@ const Settings = () => {
       </Card>
     </Box>
   );
+
+
 
   // Feedback Settings Tab
   const FeedbackSettingsTab = () => (

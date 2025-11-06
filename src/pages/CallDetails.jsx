@@ -3,7 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   Box, Typography, Paper, Button, Grid, Divider
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { 
+  ArrowBack as ArrowBackIcon,
+  Info as InfoIcon,
+  People as PeopleIcon,
+  Chat as ChatIcon
+} from '@mui/icons-material';
 
 const CallDetails = () => {
   const { callId } = useParams();
@@ -53,10 +58,11 @@ const CallDetails = () => {
 
       <Grid container spacing={3}>
         {/* Left Side - Call Information and Participants */}
-        <Grid item xs={12} md={6}>
+        <Grid item xs={12} md={4}>
           {/* Call Information Section */}
           <Paper sx={{ p: 3, mb: 3 }}>
-            <Typography variant="h6" fontWeight="600" gutterBottom>
+            <Typography variant="h6" fontWeight="600" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <InfoIcon color="primary" />
               Call Information
             </Typography>
             <Divider sx={{ mb: 2 }} />
@@ -104,14 +110,15 @@ const CallDetails = () => {
 
           {/* Call Participants Section */}
           <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" fontWeight="600" gutterBottom>
+            <Typography variant="h6" fontWeight="600" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PeopleIcon color="primary" />
               Call Participants
             </Typography>
             <Divider sx={{ mb: 2 }} />
             
             <Box sx={{ mb: 2 }}>
               <Typography variant="caption" color="text.secondary">
-                Caller Name
+                Agent
               </Typography>
               <Typography variant="body1" fontWeight="600">
                 {callData.callerName}
@@ -120,7 +127,7 @@ const CallDetails = () => {
             
             <Box sx={{ mb: 2 }}>
               <Typography variant="caption" color="text.secondary">
-                Call Receiver Name
+                Customer
               </Typography>
               <Typography variant="body1" fontWeight="600">
                 {callData.callReceiverName}
@@ -130,9 +137,10 @@ const CallDetails = () => {
         </Grid>
 
         {/* Right Side - Conversation */}
-        <Grid item xs={12} md={6}>
+        <Grid item xs={12} md={8}>
           <Paper sx={{ p: 3, height: 'fit-content' }}>
-            <Typography variant="h6" fontWeight="600" gutterBottom>
+            <Typography variant="h6" fontWeight="600" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ChatIcon color="primary" />
               Conversation
             </Typography>
             <Divider sx={{ mb: 2 }} />

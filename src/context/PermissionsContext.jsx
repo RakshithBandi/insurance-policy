@@ -32,7 +32,7 @@ const mockUserPermissions = {
     // Renewal Communication Pages
     'renewal-email-manager', 'renewal-whatsapp-manager',
     // Automation & Tools
-    'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording',
+    'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording', 'call_quality_monitoring',
     // Admin Pages
     'settings', 'billing', 'users',
     // Personal Pages
@@ -57,7 +57,7 @@ const mockUserPermissions = {
     // Renewal Communication Pages
     'renewal-email-manager', 'renewal-whatsapp-manager',
     // Automation & Tools
-    'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording',
+    'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording', 'call_quality_monitoring',
     // Admin Pages
     'settings', 'billing', 'users',
     // Personal Pages
@@ -88,7 +88,7 @@ const mockUserPermissions = {
     // WhatsApp Pages
     'whatsapp-flow',
     // Automation & Tools
-    'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording',
+    'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording', 'call_quality_monitoring',
     // Admin Pages
     'settings', 'billing', 'users',
     // Personal Pages
@@ -112,7 +112,7 @@ const mockUserPermissions = {
     // Renewal Communication Pages
     'renewal-email-manager', 'renewal-whatsapp-manager',
     // Automation & Tools
-    'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording',
+    'sla_monitoring', 'auto_assignment', 'tasks', 'commissions', 'workflows', 'call_scheduling', 'call_recording', 'call_quality_monitoring',
     // Personal Pages
     'profile'
   ],

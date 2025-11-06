@@ -58,6 +58,9 @@ import AIAgent from './pages/AIAgent';
 import InboundCustomerService from './pages/InboundCustomerService';
 import PolicyDocumentsTest from './pages/PolicyDocumentsTest';
 import InboundCallTest from './pages/InboundCallTest';
+import AutoQuoteSharingSettings from './pages/AutoQuoteSharingSettings';
+import PolicyProposalGeneration from './pages/PolicyProposalGeneration';
+import TemplateDownloads from './pages/TemplateDownloads';
 import WhatsAppBotManagement from './pages/WhatsAppBotManagement';
 import CustomerServiceEmail from './pages/CustomerServiceEmail';
 import ComplaintsManagement from './pages/ComplaintsManagement';
@@ -75,6 +78,9 @@ import WorkflowBuilder from './pages/WorkflowBuilder';
 import CallScheduling from './pages/CallScheduling';
 import CallRecording from './pages/CallRecording';
 import CallDetails from './pages/CallDetails';
+import CallQualityMonitoring from './pages/CallQualityMonitoring';
+import CallQualityDetails from './pages/CallQualityDetails';
+import CallQualityAnalytics from './pages/CallQualityAnalytics';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import DashboardRedirect from './components/common/DashboardRedirect';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -856,6 +862,31 @@ function AppWithTheme() {
                   </ProtectedRoute>
                 } />
 
+                {/* Call Quality Monitoring */}
+                <Route path="/call-quality-monitoring" element={
+                  <ProtectedRoute requiredPermission="call_quality_monitoring">
+                    <Layout>
+                      <CallQualityMonitoring />
+                    </Layout>
+                  </ProtectedRoute>
+                } />
+
+                <Route path="/call-quality-details/:callId" element={
+                  <ProtectedRoute requiredPermission="call_quality_monitoring">
+                    <Layout>
+                      <CallQualityDetails />
+                    </Layout>
+                  </ProtectedRoute>
+                } />
+
+                <Route path="/call-quality-analytics" element={
+                  <ProtectedRoute requiredPermission="call_quality_monitoring">
+                    <Layout>
+                      <CallQualityAnalytics />
+                    </Layout>
+                  </ProtectedRoute>
+                } />
+
                 {/* AI Assistant */}
                 <Route path="/ai-agent" element={
                   <ProtectedRoute>
@@ -883,11 +914,47 @@ function AppWithTheme() {
                   </ProtectedRoute>
                 } />
 
+                {/* Auto-Quote Sharing Settings */}
+                <Route path="/settings/auto-quotes" element={
+                  <ProtectedRoute requiredPermission="settings">
+                    <Layout>
+                      <AutoQuoteSharingSettings />
+                    </Layout>
+                  </ProtectedRoute>
+                } />
+
+                {/* Auto Quote Sharing - Standalone page */}
+                <Route path="/auto-quote-sharing" element={
+                  <ProtectedRoute>
+                    <Layout>
+                      <AutoQuoteSharingSettings />
+                    </Layout>
+                  </ProtectedRoute>
+                } />
+
                 {/* WhatsApp Bot Management */}
                 <Route path="/whatsapp-bot-management" element={
                   <ProtectedRoute requiredPermission="whatsapp-flow">
                     <Layout>
                       <WhatsAppBotManagement />
+                    </Layout>
+                  </ProtectedRoute>
+                } />
+
+                {/* Policy Proposal Generation */}
+                <Route path="/policy-proposal" element={
+                  <ProtectedRoute>
+                    <Layout>
+                      <PolicyProposalGeneration />
+                    </Layout>
+                  </ProtectedRoute>
+                } />
+
+                {/* Template Downloads */}
+                <Route path="/template-downloads" element={
+                  <ProtectedRoute>
+                    <Layout>
+                      <TemplateDownloads />
                     </Layout>
                   </ProtectedRoute>
                 } />

@@ -42,14 +42,20 @@ const TemplateManager = () => {
     dltTemplateId: '',
     dltApproved: false,
     tags: [],
-    status: 'draft'
+    status: 'draft',
+    language: 'english'
   });
+  
+  // Language states
+  const [selectedLanguage, setSelectedLanguage] = useState('english');
+  const [languagePreview, setLanguagePreview] = useState(false);
   
   // Filter and search states
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [languageFilter, setLanguageFilter] = useState('all');
   
   // Editor states
   const [editorMode, setEditorMode] = useState('visual');
@@ -83,12 +89,28 @@ const TemplateManager = () => {
       filtered = filtered.filter(template => template.status === statusFilter);
     }
 
+    if (languageFilter !== 'all') {
+      filtered = filtered.filter(template => template.language === languageFilter);
+    }
+
     setFilteredTemplates(filtered);
-  }, [templates, searchTerm, typeFilter, categoryFilter, statusFilter]);
+  }, [templates, searchTerm, typeFilter, categoryFilter, statusFilter, languageFilter]);
 
   useEffect(() => {
     filterTemplates();
   }, [filterTemplates]);
+
+  // Language options
+  const languages = [
+    { code: 'english', name: 'English', nativeName: 'English' },
+    { code: 'hindi', name: 'Hindi', nativeName: 'हिंदी' },
+    { code: 'kannada', name: 'Kannada', nativeName: 'ಕನ್ನಡ' },
+    { code: 'telugu', name: 'Telugu', nativeName: 'తెలుగు' },
+    { code: 'tamil', name: 'Tamil', nativeName: 'தமிழ்' },
+    { code: 'gujarati', name: 'Gujarati', nativeName: 'ગુજરાતી' },
+    { code: 'marathi', name: 'Marathi', nativeName: 'मराठी' },
+    { code: 'bengali', name: 'Bengali', nativeName: 'বাংলা' }
+  ];
 
   const loadTemplates = () => {
     const mockTemplates = [
@@ -97,6 +119,7 @@ const TemplateManager = () => {
         name: 'Policy Renewal Email Template',
         type: 'email',
         category: 'renewal',
+        language: 'english',
         subject: 'Your {{PolicyType}} Policy Renewal - Action Required',
         content: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <h2>Dear {{CustomerName}},</h2>
@@ -120,9 +143,37 @@ const TemplateManager = () => {
       },
       {
         id: 2,
+        name: 'Policy Renewal Email Template (Hindi)',
+        type: 'email',
+        category: 'renewal',
+        language: 'hindi',
+        subject: 'आपकी {{PolicyType}} पॉलिसी का नवीनीकरण - कार्रवाई आवश्यक',
+        content: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2>प्रिय {{CustomerName}},</h2>
+          <p>आपकी {{PolicyType}} पॉलिसी {{ExpiryDate}} को नवीनीकरण के लिए देय है।</p>
+          <div style="background: #f8f9fa; padding: 20px; margin: 20px 0; border-radius: 8px;">
+            <h3>पॉलिसी विवरण:</h3>
+            <p><strong>पॉलिसी संख्या:</strong> {{PolicyNumber}}</p>
+            <p><strong>प्रीमियम राशि:</strong> ₹{{PremiumAmount}}</p>
+            <p><strong>कवरेज:</strong> {{Coverage}}</p>
+          </div>
+          <a href="{{RenewalLink}}" style="background: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px;">अभी नवीनीकरण करें</a>
+        </div>`,
+        variables: ['CustomerName', 'PolicyType', 'PolicyNumber', 'ExpiryDate', 'PremiumAmount', 'Coverage', 'RenewalLink'],
+        dltTemplateId: 'DLT001234569',
+        dltApproved: true,
+        tags: ['renewal', 'policy', 'email', 'hindi'],
+        status: 'active',
+        lastModified: '2024-12-20',
+        usage: 12,
+        createdBy: 'Admin'
+      },
+      {
+        id: 3,
         name: 'Welcome WhatsApp Template',
         type: 'whatsapp',
         category: 'welcome',
+        language: 'english',
         subject: 'Welcome to {{CompanyName}}',
         content: `Hi {{CustomerName}}! 👋
 
@@ -143,6 +194,34 @@ Thank you for choosing us! 🙏`,
         status: 'active',
         lastModified: '2024-12-18',
         usage: 23,
+        createdBy: 'Marketing Team'
+      },
+      {
+        id: 4,
+        name: 'Welcome WhatsApp Template (Kannada)',
+        type: 'whatsapp',
+        category: 'welcome',
+        language: 'kannada',
+        subject: '{{CompanyName}} ಗೆ ಸ್ವಾಗತ',
+        content: `ನಮಸ್ಕಾರ {{CustomerName}}! 👋
+
+{{CompanyName}} ಗೆ ಸ್ವಾಗತ! ನಮ್ಮ ಮೌಲ್ಯಯುತ ಗ್ರಾಹಕರಾಗಿ ನಿಮ್ಮನ್ನು ಹೊಂದಿದ್ದಕ್ಕೆ ನಾವು ಸಂತೋಷಪಡುತ್ತೇವೆ.
+
+ನಿಮ್ಮ ಪಾಲಿಸಿ ವಿವರಗಳು:
+📋 ಪಾಲಿಸಿ ಸಂಖ್ಯೆ: {{PolicyNumber}}
+💰 ಪ್ರೀಮಿಯಂ: ₹{{PremiumAmount}}
+📅 ಪ್ರಾರಂಭ ದಿನಾಂಕ: {{StartDate}}
+
+ಸಹಾಯ ಬೇಕೇ? ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ {{SupportPhone}}
+
+ನಮ್ಮನ್ನು ಆಯ್ಕೆ ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು! 🙏`,
+        variables: ['CustomerName', 'CompanyName', 'PolicyNumber', 'PremiumAmount', 'StartDate', 'SupportPhone'],
+        dltTemplateId: 'DLT001234570',
+        dltApproved: true,
+        tags: ['welcome', 'onboarding', 'whatsapp', 'kannada'],
+        status: 'active',
+        lastModified: '2024-12-18',
+        usage: 8,
         createdBy: 'Marketing Team'
       }
     ];
@@ -199,7 +278,8 @@ Thank you for choosing us! 🙏`,
       dltTemplateId: '',
       dltApproved: false,
       tags: [],
-      status: 'draft'
+      status: 'draft',
+      language: selectedLanguage
     });
     setTemplateStep(0);
     setCreateTemplateDialog(true);
@@ -305,7 +385,7 @@ Thank you for choosing us! 🙏`,
                     {template.name}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {template.type?.toUpperCase()} • {template.category}
+                    {template.type?.toUpperCase()} • {template.category} • {languages.find(l => l.code === template.language)?.name || 'English'}
                   </Typography>
                 </Box>
               </Box>
@@ -434,6 +514,21 @@ Thank you for choosing us! 🙏`,
                     onChange={(e) => setNewTemplate(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="Enter template name"
                   />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <FormControl fullWidth>
+                    <InputLabel>Language</InputLabel>
+                    <Select
+                      value={newTemplate.language}
+                      onChange={(e) => setNewTemplate(prev => ({ ...prev, language: e.target.value }))}
+                    >
+                      {languages.map((lang) => (
+                        <MenuItem key={lang.code} value={lang.code}>
+                          {lang.name} ({lang.nativeName})
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
                 </Grid>
                 <Grid item xs={12} md={6}>
                   <FormControl fullWidth>
@@ -788,6 +883,40 @@ Thank you for choosing us! 🙏`,
           </Grid>
         </Grid>
 
+        {/* Language Selector */}
+        <Paper sx={{ p: 2, mb: 3, borderRadius: 3, bgcolor: 'primary.50' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Typography variant="subtitle1" fontWeight="600">
+              🌐 Select Language:
+            </Typography>
+            <FormControl sx={{ minWidth: 200 }}>
+              <Select
+                value={selectedLanguage}
+                onChange={(e) => {
+                  setSelectedLanguage(e.target.value);
+                  setLanguageFilter(e.target.value);
+                }}
+                size="small"
+              >
+                <MenuItem value="all">All Languages</MenuItem>
+                {languages.map((lang) => (
+                  <MenuItem key={lang.code} value={lang.code}>
+                    {lang.name} ({lang.nativeName})
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<PreviewIcon />}
+              onClick={() => setLanguagePreview(true)}
+            >
+              Preview Templates
+            </Button>
+          </Box>
+        </Paper>
+
         {/* Filters */}
         <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
           <Grid container spacing={2} alignItems="center">
@@ -901,6 +1030,63 @@ Thank you for choosing us! 🙏`,
         {/* Dialogs */}
         <CreateTemplateDialog />
         <PreviewDialog />
+        
+        {/* Language Preview Dialog */}
+        <Dialog 
+          open={languagePreview} 
+          onClose={() => setLanguagePreview(false)}
+          maxWidth="lg"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <span>🌐</span>
+              <Typography variant="h6" fontWeight="600">
+                Multi-Language Template Preview
+              </Typography>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <Grid container spacing={3}>
+              {languages.map((lang) => {
+                const langTemplates = templates.filter(t => t.language === lang.code);
+                return (
+                  <Grid item xs={12} md={6} key={lang.code}>
+                    <Paper sx={{ p: 2, height: '100%' }}>
+                      <Typography variant="h6" fontWeight="600" gutterBottom>
+                        {lang.name} ({lang.nativeName})
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" gutterBottom>
+                        {langTemplates.length} templates available
+                      </Typography>
+                      {langTemplates.slice(0, 2).map((template) => (
+                        <Box key={template.id} sx={{ mt: 2, p: 2, bgcolor: 'background.default', borderRadius: 1 }}>
+                          <Typography variant="subtitle2" fontWeight="600">
+                            {template.name}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {template.type} • {template.category}
+                          </Typography>
+                          <Typography variant="body2" sx={{ mt: 1, fontSize: '0.85rem' }}>
+                            {template.content.substring(0, 100)}...
+                          </Typography>
+                        </Box>
+                      ))}
+                      {langTemplates.length === 0 && (
+                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                          No templates available in this language
+                        </Typography>
+                      )}
+                    </Paper>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setLanguagePreview(false)}>Close</Button>
+          </DialogActions>
+        </Dialog>
       </Box>
     </Fade>
   );

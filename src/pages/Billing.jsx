@@ -6,7 +6,7 @@ import {
   FormControl, InputLabel, Select, MenuItem, TextField, Button,
   IconButton, Tooltip, Chip, Tabs, Tab, Dialog, DialogTitle,
   DialogContent, DialogActions, Badge,
-  Avatar, InputAdornment, Alert, LinearProgress
+  Avatar, InputAdornment, Alert, LinearProgress, CircularProgress
 } from '@mui/material';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
@@ -409,10 +409,45 @@ const Billing = () => {
     alert(`Downloading invoice ${invoiceId}`);
   };
 
+  // Payment gateway state
+  const [paymentDialog, setPaymentDialog] = useState({
+    open: false,
+    invoiceId: null,
+    amount: 0,
+    processing: false,
+    method: 'card',
+    cardDetails: {
+      number: '',
+      expiry: '',
+      cvv: '',
+      name: ''
+    },
+    upiId: '',
+    netBankingBank: ''
+  });
+
+  const [paymentStatus, setPaymentStatus] = useState({
+    show: false,
+    success: false,
+    transactionId: '',
+    message: ''
+  });
+
   // Handle pay invoice
   const handlePayInvoice = (invoiceId) => {
-    // In a real app, this would navigate to a payment gateway
-    alert(`Paying invoice ${invoiceId}`);
+    const invoice = invoices.find(inv => inv.id === invoiceId);
+    if (invoice) {
+      setPaymentDialog({
+        open: true,
+        invoiceId: invoiceId,
+        amount: invoice.amount,
+        processing: false,
+        method: 'card',
+        cardDetails: { number: '', expiry: '', cvv: '', name: '' },
+        upiId: '',
+        netBankingBank: ''
+      });
+    }
   };
 
   // Quick Edit handlers
@@ -463,6 +498,73 @@ const Billing = () => {
         }
       }));
     }
+  };
+
+  // Payment gateway handlers
+  const handlePaymentMethodChange = (method) => {
+    setPaymentDialog(prev => ({ ...prev, method }));
+  };
+
+  const handleCardDetailsChange = (field, value) => {
+    setPaymentDialog(prev => ({
+      ...prev,
+      cardDetails: {
+        ...prev.cardDetails,
+        [field]: value
+      }
+    }));
+  };
+
+  const handleProcessPayment = async () => {
+    setPaymentDialog(prev => ({ ...prev, processing: true }));
+    
+    // Simulate payment processing
+    setTimeout(() => {
+      const success = Math.random() > 0.1; // 90% success rate
+      const transactionId = `TXN${Date.now()}`;
+      
+      if (success) {
+        // Update invoice status to paid
+        setInvoices(prev => prev.map(invoice => 
+          invoice.id === paymentDialog.invoiceId 
+            ? { ...invoice, status: 'Paid' }
+            : invoice
+        ));
+        
+        setPaymentStatus({
+          show: true,
+          success: true,
+          transactionId,
+          message: 'Payment processed successfully!'
+        });
+      } else {
+        setPaymentStatus({
+          show: true,
+          success: false,
+          transactionId: '',
+          message: 'Payment failed. Please try again.'
+        });
+      }
+      
+      setPaymentDialog(prev => ({ ...prev, processing: false, open: false }));
+    }, 3000);
+  };
+
+  const handleClosePaymentDialog = () => {
+    setPaymentDialog({
+      open: false,
+      invoiceId: null,
+      amount: 0,
+      processing: false,
+      method: 'card',
+      cardDetails: { number: '', expiry: '', cvv: '', name: '' },
+      upiId: '',
+      netBankingBank: ''
+    });
+  };
+
+  const handleClosePaymentStatus = () => {
+    setPaymentStatus({ show: false, success: false, transactionId: '', message: '' });
   };
 
   // Delivery status helpers
@@ -1881,6 +1983,288 @@ const Billing = () => {
             Save Changes
           </Button>
         </DialogActions>
+      </Dialog>
+
+      {/* Payment Gateway Dialog */}
+      <Dialog
+        open={paymentDialog.open}
+        onClose={handleClosePaymentDialog}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: 3 } }}
+      >
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Avatar sx={{ bgcolor: 'success.main' }}>
+              <PaymentIcon />
+            </Avatar>
+            <Box>
+              <Typography variant="h6" fontWeight="600">
+                Payment Gateway
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Invoice: {paymentDialog.invoiceId} • Amount: ₹{paymentDialog.amount?.toFixed(2)}
+              </Typography>
+            </Box>
+          </Box>
+        </DialogTitle>
+        <DialogContent dividers>
+          {/* Payment Method Selection */}
+          <Typography variant="subtitle1" fontWeight="600" sx={{ mb: 2 }}>
+            Select Payment Method
+          </Typography>
+          <Grid container spacing={2} sx={{ mb: 3 }}>
+            <Grid item xs={4}>
+              <Card 
+                sx={{ 
+                  p: 2, 
+                  cursor: 'pointer',
+                  border: paymentDialog.method === 'card' ? 2 : 1,
+                  borderColor: paymentDialog.method === 'card' ? 'primary.main' : 'divider',
+                  bgcolor: paymentDialog.method === 'card' ? 'primary.50' : 'background.paper'
+                }}
+                onClick={() => handlePaymentMethodChange('card')}
+              >
+                <Box sx={{ textAlign: 'center' }}>
+                  <PaymentIcon color={paymentDialog.method === 'card' ? 'primary' : 'action'} />
+                  <Typography variant="body2" fontWeight="600" sx={{ mt: 1 }}>
+                    Card
+                  </Typography>
+                </Box>
+              </Card>
+            </Grid>
+            <Grid item xs={4}>
+              <Card 
+                sx={{ 
+                  p: 2, 
+                  cursor: 'pointer',
+                  border: paymentDialog.method === 'upi' ? 2 : 1,
+                  borderColor: paymentDialog.method === 'upi' ? 'primary.main' : 'divider',
+                  bgcolor: paymentDialog.method === 'upi' ? 'primary.50' : 'background.paper'
+                }}
+                onClick={() => handlePaymentMethodChange('upi')}
+              >
+                <Box sx={{ textAlign: 'center' }}>
+                  <PhoneIcon color={paymentDialog.method === 'upi' ? 'primary' : 'action'} />
+                  <Typography variant="body2" fontWeight="600" sx={{ mt: 1 }}>
+                    UPI
+                  </Typography>
+                </Box>
+              </Card>
+            </Grid>
+            <Grid item xs={4}>
+              <Card 
+                sx={{ 
+                  p: 2, 
+                  cursor: 'pointer',
+                  border: paymentDialog.method === 'netbanking' ? 2 : 1,
+                  borderColor: paymentDialog.method === 'netbanking' ? 'primary.main' : 'divider',
+                  bgcolor: paymentDialog.method === 'netbanking' ? 'primary.50' : 'background.paper'
+                }}
+                onClick={() => handlePaymentMethodChange('netbanking')}
+              >
+                <Box sx={{ textAlign: 'center' }}>
+                  <BusinessIcon color={paymentDialog.method === 'netbanking' ? 'primary' : 'action'} />
+                  <Typography variant="body2" fontWeight="600" sx={{ mt: 1 }}>
+                    Net Banking
+                  </Typography>
+                </Box>
+              </Card>
+            </Grid>
+          </Grid>
+
+          {/* Payment Details Forms */}
+          {paymentDialog.method === 'card' && (
+            <Box>
+              <Typography variant="subtitle2" fontWeight="600" sx={{ mb: 2 }}>
+                Card Details
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    label="Cardholder Name"
+                    value={paymentDialog.cardDetails.name}
+                    onChange={(e) => handleCardDetailsChange('name', e.target.value)}
+                    placeholder="John Doe"
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    label="Card Number"
+                    value={paymentDialog.cardDetails.number}
+                    onChange={(e) => handleCardDetailsChange('number', e.target.value.replace(/\D/g, '').slice(0, 16))}
+                    placeholder="1234 5678 9012 3456"
+                    inputProps={{ maxLength: 19 }}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <TextField
+                    fullWidth
+                    label="Expiry Date"
+                    value={paymentDialog.cardDetails.expiry}
+                    onChange={(e) => handleCardDetailsChange('expiry', e.target.value)}
+                    placeholder="MM/YY"
+                    inputProps={{ maxLength: 5 }}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <TextField
+                    fullWidth
+                    label="CVV"
+                    type="password"
+                    value={paymentDialog.cardDetails.cvv}
+                    onChange={(e) => handleCardDetailsChange('cvv', e.target.value.replace(/\D/g, '').slice(0, 3))}
+                    placeholder="123"
+                    inputProps={{ maxLength: 3 }}
+                  />
+                </Grid>
+              </Grid>
+            </Box>
+          )}
+
+          {paymentDialog.method === 'upi' && (
+            <Box>
+              <Typography variant="subtitle2" fontWeight="600" sx={{ mb: 2 }}>
+                UPI Details
+              </Typography>
+              <TextField
+                fullWidth
+                label="UPI ID"
+                value={paymentDialog.upiId}
+                onChange={(e) => setPaymentDialog(prev => ({ ...prev, upiId: e.target.value }))}
+                placeholder="yourname@paytm"
+                helperText="Enter your UPI ID (e.g., yourname@paytm, yourname@gpay)"
+              />
+            </Box>
+          )}
+
+          {paymentDialog.method === 'netbanking' && (
+            <Box>
+              <Typography variant="subtitle2" fontWeight="600" sx={{ mb: 2 }}>
+                Net Banking Details
+              </Typography>
+              <FormControl fullWidth>
+                <InputLabel>Select Bank</InputLabel>
+                <Select
+                  value={paymentDialog.netBankingBank}
+                  onChange={(e) => setPaymentDialog(prev => ({ ...prev, netBankingBank: e.target.value }))}
+                  label="Select Bank"
+                >
+                  <MenuItem value="hdfc">HDFC Bank</MenuItem>
+                  <MenuItem value="icici">ICICI Bank</MenuItem>
+                  <MenuItem value="sbi">State Bank of India</MenuItem>
+                  <MenuItem value="axis">Axis Bank</MenuItem>
+                  <MenuItem value="kotak">Kotak Mahindra Bank</MenuItem>
+                  <MenuItem value="pnb">Punjab National Bank</MenuItem>
+                </Select>
+              </FormControl>
+            </Box>
+          )}
+
+          {/* Payment Summary */}
+          <Box sx={{ mt: 3, p: 2, bgcolor: 'background.default', borderRadius: 2 }}>
+            <Typography variant="subtitle2" fontWeight="600" sx={{ mb: 1 }}>
+              Payment Summary
+            </Typography>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+              <Typography variant="body2">Invoice Amount:</Typography>
+              <Typography variant="body2" fontWeight="600">₹{paymentDialog.amount?.toFixed(2)}</Typography>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+              <Typography variant="body2">Processing Fee:</Typography>
+              <Typography variant="body2" fontWeight="600">₹{(paymentDialog.amount * 0.02)?.toFixed(2)}</Typography>
+            </Box>
+            <Divider sx={{ my: 1 }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Typography variant="body1" fontWeight="600">Total Amount:</Typography>
+              <Typography variant="body1" fontWeight="600" color="primary.main">
+                ₹{(paymentDialog.amount * 1.02)?.toFixed(2)}
+              </Typography>
+            </Box>
+          </Box>
+
+          <Alert severity="info" sx={{ mt: 2 }}>
+            <Typography variant="body2">
+              <strong>Secure Payment:</strong> Your payment information is encrypted and secure. 
+              Processing fee of 2% applies to all transactions.
+            </Typography>
+          </Alert>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, gap: 1 }}>
+          <Button
+            onClick={handleClosePaymentDialog}
+            variant="outlined"
+            disabled={paymentDialog.processing}
+            sx={{ borderRadius: 2 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleProcessPayment}
+            variant="contained"
+            disabled={paymentDialog.processing || 
+              (paymentDialog.method === 'card' && (!paymentDialog.cardDetails.name || !paymentDialog.cardDetails.number || !paymentDialog.cardDetails.expiry || !paymentDialog.cardDetails.cvv)) ||
+              (paymentDialog.method === 'upi' && !paymentDialog.upiId) ||
+              (paymentDialog.method === 'netbanking' && !paymentDialog.netBankingBank)
+            }
+            startIcon={paymentDialog.processing ? <CircularProgress size={20} /> : <PaymentIcon />}
+            sx={{ borderRadius: 2, minWidth: 140 }}
+          >
+            {paymentDialog.processing ? 'Processing...' : `Pay ₹${(paymentDialog.amount * 1.02)?.toFixed(2)}`}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Payment Status Dialog */}
+      <Dialog
+        open={paymentStatus.show}
+        onClose={handleClosePaymentStatus}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: 3 } }}
+      >
+        <DialogContent sx={{ textAlign: 'center', py: 4 }}>
+          <Avatar 
+            sx={{ 
+              bgcolor: paymentStatus.success ? 'success.main' : 'error.main',
+              width: 80,
+              height: 80,
+              mx: 'auto',
+              mb: 2
+            }}
+          >
+            {paymentStatus.success ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ErrorIcon sx={{ fontSize: 40 }} />}
+          </Avatar>
+          
+          <Typography variant="h5" fontWeight="600" sx={{ mb: 1 }}>
+            {paymentStatus.success ? 'Payment Successful!' : 'Payment Failed'}
+          </Typography>
+          
+          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+            {paymentStatus.message}
+          </Typography>
+          
+          {paymentStatus.success && paymentStatus.transactionId && (
+            <Box sx={{ p: 2, bgcolor: 'success.50', borderRadius: 2, mb: 3 }}>
+              <Typography variant="body2" color="text.secondary">
+                Transaction ID
+              </Typography>
+              <Typography variant="h6" fontWeight="600" color="success.main">
+                {paymentStatus.transactionId}
+              </Typography>
+            </Box>
+          )}
+          
+          <Button
+            onClick={handleClosePaymentStatus}
+            variant="contained"
+            sx={{ borderRadius: 2, minWidth: 120 }}
+          >
+            Close
+          </Button>
+        </DialogContent>
       </Dialog>
     </Box>
   );

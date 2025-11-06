@@ -170,15 +170,16 @@ const mockLeads = [
     status: 'Proposal',
     priority: 'High',
     leadType: 'Premium',
-    assignedTo: 'Rajesh Kumar',
-    assignedToId: 'rajesh.kumar',
+    assignedTo: '',
+    assignedToId: '',
     value: 1200000,
     expectedCloseDate: '2024-02-20',
     lastContactDate: '2024-01-16',
     notes: 'Interested in comprehensive employee benefits package.',
     tags: ['Corporate', 'Employee Benefits'],
     createdAt: '2024-01-07',
-    updatedAt: '2024-01-16'
+    updatedAt: '2024-01-16',
+    preferredLanguage: 'Gujarati'
   },
   {
     id: 5,
@@ -192,15 +193,16 @@ const mockLeads = [
     status: 'Negotiation',
     priority: 'Medium',
     leadType: 'Regular',
-    assignedTo: 'Sneha Gupta',
-    assignedToId: 'sneha.gupta',
+    assignedTo: '',
+    assignedToId: '',
     value: 450000,
     expectedCloseDate: '2024-03-05',
     lastContactDate: '2024-01-18',
     notes: 'Discussing terms for team health insurance.',
     tags: ['Corporate', 'Health'],
     createdAt: '2024-01-09',
-    updatedAt: '2024-01-18'
+    updatedAt: '2024-01-18',
+    preferredLanguage: 'Telugu'
   },
   {
     id: 6,
@@ -214,15 +216,16 @@ const mockLeads = [
     status: 'New',
     priority: 'High',
     leadType: 'Premium',
-    assignedTo: 'Amit Kumar',
-    assignedToId: 'amit.kumar',
+    assignedTo: '',
+    assignedToId: '',
     value: 300000,
     expectedCloseDate: '2024-03-15',
     lastContactDate: '2024-01-19',
     notes: 'New startup seeking comprehensive insurance coverage.',
     tags: ['Startup', 'Comprehensive'],
     createdAt: '2024-01-19',
-    updatedAt: '2024-01-19'
+    updatedAt: '2024-01-19',
+    preferredLanguage: 'Punjabi'
   },
   {
     id: 7,
@@ -258,15 +261,16 @@ const mockLeads = [
     status: 'Proposal',
     priority: 'Medium',
     leadType: 'Regular',
-    assignedTo: 'Rajesh Kumar',
-    assignedToId: 'rajesh.kumar',
+    assignedTo: '',
+    assignedToId: '',
     value: 600000,
     expectedCloseDate: '2024-03-20',
     lastContactDate: '2024-01-20',
     notes: 'Looking for vehicle and property insurance.',
     tags: ['SME', 'Property'],
     createdAt: '2024-01-15',
-    updatedAt: '2024-01-20'
+    updatedAt: '2024-01-20',
+    preferredLanguage: 'Marathi'
   },
   {
     id: 9,
@@ -280,15 +284,16 @@ const mockLeads = [
     status: 'Contacted',
     priority: 'Low',
     leadType: 'Regular',
-    assignedTo: 'Sneha Gupta',
-    assignedToId: 'sneha.gupta',
+    assignedTo: '',
+    assignedToId: '',
     value: 400000,
     expectedCloseDate: '2024-03-25',
     lastContactDate: '2024-01-21',
     notes: 'Evaluating health insurance options for employees.',
     tags: ['Corporate', 'Health'],
     createdAt: '2024-01-16',
-    updatedAt: '2024-01-21'
+    updatedAt: '2024-01-21',
+    preferredLanguage: 'Tamil'
   },
   {
     id: 10,
@@ -416,6 +421,8 @@ const LeadManagement = () => {
   const [agentTableOpen, setAgentTableOpen] = useState(false);
   const [autoAssignDialog, setAutoAssignDialog] = useState(false);
   const [leadTypeFilter, setLeadTypeFilter] = useState('All');
+  const [languageAssignDialog, setLanguageAssignDialog] = useState(false);
+  const [assignmentPreview, setAssignmentPreview] = useState([]);
 
   // Quick update state
   const [quickUpdateDialog, setQuickUpdateDialog] = useState(false);
@@ -571,7 +578,7 @@ const LeadManagement = () => {
 
     setFilteredLeads(filtered);
     setCurrentPage(1);
-  }, [leads, searchTerm, statusFilter, priorityFilter, assignedFilter]);
+  }, [leads, searchTerm, statusFilter, priorityFilter, assignedFilter, leadTypeFilter]);
 
   const handleOpenDialog = (lead = null) => {
     if (lead) {
@@ -700,18 +707,34 @@ const LeadManagement = () => {
     setSnackbar({ open: true, message: `Email sent to ${lead.email}`, severity: 'success' });
   };
 
-  // Auto-assign agent based on language matching
+  // Auto-assign agent based on language matching with enhanced logic
   const autoAssignByLanguage = (leadIds) => {
+    console.log('🔍 Starting language assignment for leads:', leadIds);
+    
     const leadsToAssign = leads.filter(lead => leadIds.includes(lead.id));
+    console.log('📋 Leads to process:', leadsToAssign.map(l => ({ id: l.id, name: `${l.firstName} ${l.lastName}`, language: l.preferredLanguage, assigned: l.assignedTo })));
+    
+    let assignmentResults = {
+      assigned: 0,
+      languageMatched: 0,
+      fallbackAssigned: 0,
+      unassigned: 0
+    };
+    
     const updatedLeads = leads.map(lead => {
-      if (leadIds.includes(lead.id) && !lead.assignedTo) {
+      // Check if lead is in selection and not already assigned (empty string or null/undefined)
+      if (leadIds.includes(lead.id) && (!lead.assignedTo || lead.assignedTo.trim() === '')) {
+        const leadLanguage = lead.preferredLanguage || 'English';
+        console.log(`🌐 Processing ${lead.firstName} ${lead.lastName} - Language: ${leadLanguage}`);
+        
         // Find agents who can communicate in the lead's preferred language
         const compatibleAgents = agents.filter(agent => 
-          agent.languages.includes(lead.preferredLanguage || 'English')
+          agent.languages && agent.languages.includes(leadLanguage)
         );
+        console.log(`👥 Compatible agents for ${leadLanguage}:`, compatibleAgents.map(a => a.name));
         
         if (compatibleAgents.length > 0) {
-          // Sort by rating and current workload
+          // Sort by rating and current workload for language-compatible agents
           const bestAgent = compatibleAgents.reduce((best, current) => {
             const bestWorkload = leads.filter(l => l.assignedToId === best.id).length;
             const currentWorkload = leads.filter(l => l.assignedToId === current.id).length;
@@ -722,43 +745,168 @@ const LeadManagement = () => {
             return best;
           });
           
+          console.log(`✅ Perfect match: ${lead.firstName} → ${bestAgent.name} (${leadLanguage})`);
+          assignmentResults.assigned++;
+          assignmentResults.languageMatched++;
+          
           return {
             ...lead,
             assignedTo: bestAgent.name,
             assignedToId: bestAgent.id,
+            assignmentReason: `Language Match: ${leadLanguage}`,
             updatedAt: new Date().toISOString().split('T')[0]
           };
+        } else {
+          // Fallback: Assign to English-speaking agent if no language match
+          const englishAgents = agents.filter(agent => 
+            agent.languages && agent.languages.includes('English')
+          );
+          
+          if (englishAgents.length > 0) {
+            const bestEnglishAgent = englishAgents.reduce((best, current) => {
+              const bestWorkload = leads.filter(l => l.assignedToId === best.id).length;
+              const currentWorkload = leads.filter(l => l.assignedToId === current.id).length;
+              
+              if (current.rating > best.rating) return current;
+              if (current.rating === best.rating && currentWorkload < bestWorkload) return current;
+              return best;
+            });
+            
+            console.log(`⚠️ Fallback assignment: ${lead.firstName} → ${bestEnglishAgent.name} (English fallback)`);
+            assignmentResults.assigned++;
+            assignmentResults.fallbackAssigned++;
+            
+            return {
+              ...lead,
+              assignedTo: bestEnglishAgent.name,
+              assignedToId: bestEnglishAgent.id,
+              assignmentReason: `Fallback: No ${leadLanguage} agent available`,
+              updatedAt: new Date().toISOString().split('T')[0]
+            };
+          } else {
+            console.log(`❌ No assignment possible for ${lead.firstName}`);
+            assignmentResults.unassigned++;
+          }
         }
+      } else if (leadIds.includes(lead.id)) {
+        console.log(`⏭️ Skipping ${lead.firstName} - already assigned to ${lead.assignedTo}`);
       }
       return lead;
     });
     
+    console.log('📊 Assignment Results:', assignmentResults);
     setLeads(updatedLeads);
     
-    // Show assignment results
-    const assignedCount = leadsToAssign.filter(lead => !lead.assignedTo).length;
-    if (assignedCount > 0) {
+    // Show detailed assignment results
+    if (assignmentResults.assigned > 0) {
+      let message = `${assignmentResults.assigned} leads assigned: `;
+      if (assignmentResults.languageMatched > 0) {
+        message += `${assignmentResults.languageMatched} with language match`;
+      }
+      if (assignmentResults.fallbackAssigned > 0) {
+        message += `${assignmentResults.languageMatched > 0 ? ', ' : ''}${assignmentResults.fallbackAssigned} as fallback`;
+      }
+      if (assignmentResults.unassigned > 0) {
+        message += `. ${assignmentResults.unassigned} could not be assigned.`;
+      }
+      
       setSnackbar({
         open: true,
-        message: `${assignedCount} leads auto-assigned based on language preferences`,
-        severity: 'success'
+        message: message,
+        severity: assignmentResults.unassigned > 0 ? 'warning' : 'success'
+      });
+    } else {
+      setSnackbar({
+        open: true,
+        message: 'No unassigned leads found in selection or all leads already have agents.',
+        severity: 'info'
       });
     }
   };
 
-  // Bulk operations handlers
+  // Enhanced bulk operations handlers with language-based assignment
   const handleSelectLead = (leadId) => {
     const newSelectedLeads = selectedLeads.includes(leadId) 
       ? selectedLeads.filter(id => id !== leadId)
       : [...selectedLeads, leadId];
     
     setSelectedLeads(newSelectedLeads);
-    
-    // Auto-assign when leads are selected
-    if (newSelectedLeads.length > selectedLeads.length) {
-      // Lead was added, trigger auto-assignment for the new lead
-      autoAssignByLanguage([leadId]);
+  };
+  
+  // Manual language-based assignment trigger with preview
+  const handleLanguageBasedAssignment = () => {
+    if (selectedLeads.length === 0) {
+      setSnackbar({ open: true, message: 'Please select leads to assign', severity: 'warning' });
+      return;
     }
+    
+    // Generate assignment preview
+    const preview = selectedLeads.map(leadId => {
+      const lead = leads.find(l => l.id === leadId);
+      // Check if lead exists and is not already assigned (empty string or null/undefined)
+      if (!lead || (lead.assignedTo && lead.assignedTo.trim() !== '')) return null;
+      
+      const leadLanguage = lead.preferredLanguage || 'English';
+      const compatibleAgents = agents.filter(agent => 
+        agent.languages && agent.languages.includes(leadLanguage)
+      );
+      
+      let recommendedAgent = null;
+      let matchType = 'no-match';
+      
+      if (compatibleAgents.length > 0) {
+        recommendedAgent = compatibleAgents.reduce((best, current) => {
+          const bestWorkload = leads.filter(l => l.assignedToId === best.id).length;
+          const currentWorkload = leads.filter(l => l.assignedToId === current.id).length;
+          
+          if (current.rating > best.rating) return current;
+          if (current.rating === best.rating && currentWorkload < bestWorkload) return current;
+          return best;
+        });
+        matchType = 'language-match';
+      } else {
+        const englishAgents = agents.filter(agent => 
+          agent.languages && agent.languages.includes('English')
+        );
+        if (englishAgents.length > 0) {
+          recommendedAgent = englishAgents.reduce((best, current) => {
+            const bestWorkload = leads.filter(l => l.assignedToId === best.id).length;
+            const currentWorkload = leads.filter(l => l.assignedToId === current.id).length;
+            
+            if (current.rating > best.rating) return current;
+            if (current.rating === best.rating && currentWorkload < bestWorkload) return current;
+            return best;
+          });
+          matchType = 'fallback';
+        }
+      }
+      
+      return {
+        lead,
+        leadLanguage,
+        recommendedAgent,
+        matchType
+      };
+    }).filter(Boolean);
+    
+    if (preview.length === 0) {
+      setSnackbar({ 
+        open: true, 
+        message: 'No unassigned leads found in selection. All selected leads may already have agents assigned.', 
+        severity: 'info' 
+      });
+      return;
+    }
+    
+    setAssignmentPreview(preview);
+    setLanguageAssignDialog(true);
+  };
+  
+  const confirmLanguageAssignment = () => {
+    autoAssignByLanguage(selectedLeads);
+    setSelectedLeads([]);
+    setLanguageAssignDialog(false);
+    setAssignmentPreview([]);
   };
 
   const handleSelectAllLeads = () => {
@@ -1119,6 +1267,19 @@ const LeadManagement = () => {
             >
               View Agents
             </Button>
+            <Button
+              variant="outlined"
+              color="secondary"
+              onClick={() => {
+                console.log('🔍 Debug Info:');
+                console.log('Total leads:', leads.length);
+                console.log('Unassigned leads:', leads.filter(l => !l.assignedTo || l.assignedTo.trim() === '').map(l => ({ id: l.id, name: `${l.firstName} ${l.lastName}`, language: l.preferredLanguage })));
+                console.log('Agents:', agents.map(a => ({ name: a.name, languages: a.languages })));
+                console.log('Selected leads:', selectedLeads);
+              }}
+            >
+              Debug Info
+            </Button>
           </Box>
           <Button
             variant="contained"
@@ -1330,7 +1491,25 @@ const LeadManagement = () => {
                   onClick={handleBulkAssignment}
                   size="small"
                 >
-                  Bulk Assign
+                  Manual Assign
+                </Button>
+                <Button
+                  variant="contained"
+                  startIcon={<span style={{ fontSize: '1rem' }}>🌐</span>}
+                  onClick={() => {
+                    console.log('🚀 Language Match button clicked');
+                    console.log('Selected leads:', selectedLeads);
+                    handleLanguageBasedAssignment();
+                  }}
+                  size="small"
+                  sx={{
+                    background: 'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)',
+                    '&:hover': {
+                      background: 'linear-gradient(135deg, #2E7D32 0%, #4CAF50 100%)',
+                    }
+                  }}
+                >
+                  Language Match
                 </Button>
                 <Button
                   variant="contained"
@@ -1496,9 +1675,16 @@ const LeadManagement = () => {
                       />
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2">
-                        {lead.assignedTo || 'Unassigned'}
-                      </Typography>
+                      <Box>
+                        <Typography variant="body2" fontWeight={lead.assignedTo ? 600 : 400}>
+                          {lead.assignedTo || 'Unassigned'}
+                        </Typography>
+                        {lead.assignmentReason && (
+                          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>
+                            {lead.assignmentReason}
+                          </Typography>
+                        )}
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Chip
@@ -2214,12 +2400,14 @@ const LeadManagement = () => {
                   <TableCell>Total Leads</TableCell>
                   <TableCell>Closed Deals</TableCell>
                   <TableCell>Success Rate</TableCell>
+                  <TableCell>Languages</TableCell>
                   <TableCell>Specialization</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {agents.map((agent) => {
                   const successRate = ((agent.closedDeals / agent.totalLeads) * 100).toFixed(1);
+                  const currentWorkload = leads.filter(l => l.assignedToId === agent.id).length;
                   return (
                     <TableRow key={agent.id} hover>
                       <TableCell>
@@ -2227,9 +2415,14 @@ const LeadManagement = () => {
                           <Avatar sx={{ mr: 2, bgcolor: theme.palette.primary.main }}>
                             {agent.name.charAt(0)}
                           </Avatar>
-                          <Typography variant="subtitle2" fontWeight="600">
-                            {agent.name}
-                          </Typography>
+                          <Box>
+                            <Typography variant="subtitle2" fontWeight="600">
+                              {agent.name}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              Current: {currentWorkload} leads
+                            </Typography>
+                          </Box>
                         </Box>
                       </TableCell>
                       <TableCell>
@@ -2268,6 +2461,24 @@ const LeadManagement = () => {
                             fontWeight: 600
                           }}
                         />
+                      </TableCell>
+                      <TableCell>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: 200 }}>
+                          {agent.languages.map(language => (
+                            <Chip
+                              key={language}
+                              label={language}
+                              size="small"
+                              variant={language === 'English' ? 'filled' : 'outlined'}
+                              color={language === 'English' ? 'primary' : 'default'}
+                              sx={{ 
+                                fontSize: '0.65rem', 
+                                height: '20px',
+                                fontWeight: language === 'English' ? 600 : 400
+                              }}
+                            />
+                          ))}
+                        </Box>
                       </TableCell>
                       <TableCell>
                         <Typography variant="body2" color="text.secondary">
@@ -2341,6 +2552,138 @@ const LeadManagement = () => {
             }}
           >
             Auto-Assign Premium Leads
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Language Assignment Preview Dialog */}
+      <Dialog open={languageAssignDialog} onClose={() => setLanguageAssignDialog(false)} maxWidth="md" fullWidth>
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <span style={{ fontSize: '1.5rem' }}>🌐</span>
+            <Typography variant="h6" fontWeight="600">Language-Based Assignment Preview</Typography>
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Review the proposed assignments based on language preferences:
+          </Typography>
+          
+          <TableContainer component={Paper} sx={{ maxHeight: 400 }}>
+            <Table stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Lead</TableCell>
+                  <TableCell>Language</TableCell>
+                  <TableCell>Recommended Agent</TableCell>
+                  <TableCell>Agent Languages</TableCell>
+                  <TableCell>Match Type</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {assignmentPreview.map((item, index) => (
+                  <TableRow key={index}>
+                    <TableCell>
+                      <Box>
+                        <Typography variant="subtitle2" fontWeight="600">
+                          {item.lead.firstName} {item.lead.lastName}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {item.lead.company}
+                        </Typography>
+                      </Box>
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={item.leadLanguage}
+                        size="small"
+                        variant="outlined"
+                        sx={{ fontWeight: 600 }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      {item.recommendedAgent ? (
+                        <Box>
+                          <Typography variant="body2" fontWeight="600">
+                            {item.recommendedAgent.name}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            ⭐ {item.recommendedAgent.rating} | {item.recommendedAgent.specialization}
+                          </Typography>
+                        </Box>
+                      ) : (
+                        <Typography variant="body2" color="error">
+                          No agent available
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {item.recommendedAgent && (
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                          {item.recommendedAgent.languages.map(lang => (
+                            <Chip
+                              key={lang}
+                              label={lang}
+                              size="small"
+                              variant={lang === item.leadLanguage ? 'filled' : 'outlined'}
+                              color={lang === item.leadLanguage ? 'primary' : 'default'}
+                              sx={{ fontSize: '0.65rem', height: '20px' }}
+                            />
+                          ))}
+                        </Box>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={
+                          item.matchType === 'language-match' ? 'Perfect Match' :
+                          item.matchType === 'fallback' ? 'Fallback (English)' :
+                          'No Match'
+                        }
+                        size="small"
+                        color={
+                          item.matchType === 'language-match' ? 'success' :
+                          item.matchType === 'fallback' ? 'warning' :
+                          'error'
+                        }
+                        sx={{ fontWeight: 600 }}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          
+          <Box sx={{ mt: 3, p: 2, bgcolor: 'info.light', borderRadius: 1 }}>
+            <Typography variant="subtitle2" fontWeight="600" gutterBottom>
+              Assignment Summary:
+            </Typography>
+            <Typography variant="body2">
+              • Perfect Matches: {assignmentPreview.filter(item => item.matchType === 'language-match').length}
+            </Typography>
+            <Typography variant="body2">
+              • Fallback Assignments: {assignmentPreview.filter(item => item.matchType === 'fallback').length}
+            </Typography>
+            <Typography variant="body2">
+              • Unassignable: {assignmentPreview.filter(item => item.matchType === 'no-match').length}
+            </Typography>
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setLanguageAssignDialog(false)}>Cancel</Button>
+          <Button 
+            onClick={confirmLanguageAssignment}
+            variant="contained"
+            disabled={assignmentPreview.filter(item => item.recommendedAgent).length === 0}
+            sx={{
+              background: 'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)',
+              '&:hover': {
+                background: 'linear-gradient(135deg, #2E7D32 0%, #4CAF50 100%)',
+              }
+            }}
+          >
+            Confirm Assignments
           </Button>
         </DialogActions>
       </Dialog>

@@ -89,6 +89,7 @@ const LeadDetails = () => {
   const [convertDialog, setConvertDialog] = useState(false);
   const [documentType, setDocumentType] = useState('vehicle'); // 'vehicle' or 'insurance'
   const [fileUploadDialog, setFileUploadDialog] = useState(false);
+  const [followUpDialog, setFollowUpDialog] = useState(false);
 
   // Mock policy history data
   const policyHistoryData = [
@@ -156,7 +157,9 @@ const LeadDetails = () => {
 
   // Form states
   const [taskForm, setTaskForm] = useState({ task: '', dueDate: '', assignedTo: '', priority: 'Medium' });
-  const [callLogForm, setCallLogForm] = useState({ type: 'Outbound', duration: '', notes: '' });
+  const [callLogForm, setCallLogForm] = useState({ type: 'Outbound', duration: '', notes: '', status: 'Completed' });
+  const [callDetailsDialog, setCallDetailsDialog] = useState(false);
+  const [selectedCallLog, setSelectedCallLog] = useState(null);
   const [claimForm, setClaimForm] = useState({
     customerName: '',
     mobileNumber: '',
@@ -185,6 +188,14 @@ const LeadDetails = () => {
     gender: '',
     policyStartDate: '',
     policyEndDate: ''
+  });
+  const [followUpForm, setFollowUpForm] = useState({
+    date: '',
+    time: '',
+    type: 'Call',
+    priority: 'Medium',
+    notes: '',
+    assignedTo: ''
   });
 
   // Mock data states
@@ -339,10 +350,47 @@ const LeadDetails = () => {
       { id: 2, task: 'Send policy documents', dueDate: '2024-01-20', status: 'Completed', assignedTo: 'Sarah Johnson', priority: 'Medium', createdAt: '2024-01-14' }
     ]);
 
-    // Mock call logs
+    // Mock call logs with enhanced data
     setCallLogs([
-      { id: 1, date: '2024-01-15', time: '10:30 AM', duration: '15 min', type: 'Outbound', status: 'Completed', notes: 'Discussed policy options', agentName: 'Sarah Johnson' },
-      { id: 2, date: '2024-01-12', time: '02:45 PM', duration: '8 min', type: 'Inbound', status: 'Completed', notes: 'Customer inquiry about premium', agentName: 'Mike Wilson' }
+      { 
+        id: 1, 
+        date: '2024-01-15', 
+        time: '10:30 AM', 
+        duration: '15 min', 
+        type: 'Outbound', 
+        status: 'Completed', 
+        notes: 'Discussed policy options and premium calculations. Customer interested in comprehensive coverage.', 
+        agentName: 'Sarah Johnson',
+        callSummary: 'Customer inquiry about vehicle insurance premium. Provided quote for comprehensive coverage.',
+        followUpRequired: true,
+        callRating: 4
+      },
+      { 
+        id: 2, 
+        date: '2024-01-12', 
+        time: '02:45 PM', 
+        duration: '8 min', 
+        type: 'Inbound', 
+        status: 'Completed', 
+        notes: 'Customer inquiry about premium payment options and policy renewal process.', 
+        agentName: 'Mike Wilson',
+        callSummary: 'Customer called to inquire about premium payment methods.',
+        followUpRequired: false,
+        callRating: 5
+      },
+      { 
+        id: 3, 
+        date: '2024-01-10', 
+        time: '11:15 AM', 
+        duration: '0 min', 
+        type: 'Outbound', 
+        status: 'Missed', 
+        notes: 'Customer did not answer. Left voicemail.', 
+        agentName: 'Sarah Johnson',
+        callSummary: 'Attempted to contact customer for policy follow-up.',
+        followUpRequired: true,
+        callRating: null
+      }
     ]);
 
     // Mock claims
@@ -502,12 +550,20 @@ const LeadDetails = () => {
       date: new Date().toISOString().split('T')[0],
       time: new Date().toLocaleTimeString(),
       ...callLogForm,
-      status: 'Completed',
-      agentName: lead?.assignedTo || 'Unknown'
+      agentName: lead?.assignedTo || 'Unknown',
+      callSummary: callLogForm.notes.substring(0, 100) + (callLogForm.notes.length > 100 ? '...' : ''),
+      followUpRequired: callLogForm.status !== 'Completed',
+      callRating: callLogForm.status === 'Completed' ? 4 : null
     };
     setCallLogs([...callLogs, newCallLog]);
     setAddCallLogDialog(false);
-    setCallLogForm({ type: 'Outbound', duration: '', notes: '' });
+    setCallLogForm({ type: 'Outbound', duration: '', notes: '', status: 'Completed' });
+  };
+
+  // Handle view call details
+  const handleViewCallDetails = (callLog) => {
+    setSelectedCallLog(callLog);
+    setCallDetailsDialog(true);
   };
 
   // Handle add claim
@@ -590,6 +646,42 @@ const LeadDetails = () => {
     setUploadedFiles(uploadedFiles.map(file => 
       file.id === id ? { ...file, status: newStatus } : file
     ));
+  };
+
+  // Handle schedule follow-up
+  const handleScheduleFollowUp = () => {
+    const newTask = {
+      id: tasks.length + 1,
+      task: `${followUpForm.type} follow-up: ${followUpForm.notes || 'Follow up with customer'}`,
+      dueDate: followUpForm.date,
+      assignedTo: followUpForm.assignedTo || lead?.assignedTo || 'Unassigned',
+      priority: followUpForm.priority,
+      status: 'Pending',
+      createdAt: new Date().toISOString().split('T')[0]
+    };
+    
+    setTasks([...tasks, newTask]);
+    
+    // Add to activities
+    const newActivity = {
+      id: activities.length + 1,
+      type: 'task_created',
+      description: `Follow-up ${followUpForm.type.toLowerCase()} scheduled for ${followUpForm.date}`,
+      timestamp: new Date().toLocaleString(),
+      user: lead?.assignedTo || 'System User'
+    };
+    setActivities([newActivity, ...activities]);
+    
+    setFollowUpDialog(false);
+    setCallDetailsDialog(false);
+    setFollowUpForm({
+      date: '',
+      time: '',
+      type: 'Call',
+      priority: 'Medium',
+      notes: '',
+      assignedTo: ''
+    });
   };
 
   // Get file icon
@@ -1269,7 +1361,8 @@ const LeadDetails = () => {
               {/* Call Logs Sub-tab */}
               {activitiesSubTab === 2 && (
                 <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                    <Typography variant="h6" fontWeight="600">📞 Call Log Management</Typography>
                     <Button
                       variant="contained"
                       startIcon={<AddIcon />}
@@ -1278,38 +1371,120 @@ const LeadDetails = () => {
                       Add Call Log
                     </Button>
                   </Box>
-                  <TableContainer>
+
+                  {/* Filters */}
+                  <Card sx={{ mb: 3 }}>
+                    <CardContent>
+                      <Grid container spacing={2} alignItems="center">
+                        <Grid item xs={12} md={3}>
+                          <TextField
+                            fullWidth
+                            placeholder="Search calls..."
+                            InputProps={{
+                              startAdornment: <SearchIcon sx={{ mr: 1, color: 'text.secondary' }} />
+                            }}
+                          />
+                        </Grid>
+                        <Grid item xs={12} md={2}>
+                          <FormControl fullWidth>
+                            <InputLabel>Call Type</InputLabel>
+                            <Select defaultValue="All" label="Call Type">
+                              <MenuItem value="All">All Types</MenuItem>
+                              <MenuItem value="Inbound">Inbound</MenuItem>
+                              <MenuItem value="Outbound">Outbound</MenuItem>
+                            </Select>
+                          </FormControl>
+                        </Grid>
+                        <Grid item xs={12} md={2}>
+                          <FormControl fullWidth>
+                            <InputLabel>Status</InputLabel>
+                            <Select defaultValue="All" label="Status">
+                              <MenuItem value="All">All Status</MenuItem>
+                              <MenuItem value="Completed">Completed</MenuItem>
+                              <MenuItem value="Missed">Missed</MenuItem>
+                              <MenuItem value="No Answer">No Answer</MenuItem>
+                            </Select>
+                          </FormControl>
+                        </Grid>
+                        <Grid item xs={12} md={2}>
+                          <FormControl fullWidth>
+                            <InputLabel>Agent</InputLabel>
+                            <Select defaultValue="All" label="Agent">
+                              <MenuItem value="All">All Agents</MenuItem>
+                              <MenuItem value="Sarah Johnson">Sarah Johnson</MenuItem>
+                              <MenuItem value="Mike Wilson">Mike Wilson</MenuItem>
+                            </Select>
+                          </FormControl>
+                        </Grid>
+                        <Grid item xs={12} md={2}>
+                          <TextField
+                            fullWidth
+                            label="Date Range"
+                            type="date"
+                            InputLabelProps={{ shrink: true }}
+                          />
+                        </Grid>
+                        <Grid item xs={12} md={1}>
+                          <Button variant="outlined" fullWidth startIcon={<FilterIcon />}>
+                            Reset
+                          </Button>
+                        </Grid>
+                      </Grid>
+                    </CardContent>
+                  </Card>
+
+                  <TableContainer component={Paper}>
                     <Table>
                       <TableHead>
                         <TableRow>
-                          <TableCell>Date</TableCell>
-                          <TableCell>Time</TableCell>
-                          <TableCell>Type</TableCell>
+                          <TableCell>Call ID</TableCell>
+                          <TableCell>Customer Name</TableCell>
+                          <TableCell>Agent Name</TableCell>
+                          <TableCell>Call Type</TableCell>
                           <TableCell>Duration</TableCell>
-                          <TableCell>Agent</TableCell>
-                          <TableCell>Notes</TableCell>
-                          <TableCell>Status</TableCell>
+                          <TableCell>Date & Time</TableCell>
                           <TableCell align="center">Actions</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
                         {callLogs.map((log) => (
                           <TableRow key={log.id} hover>
-                            <TableCell>{log.date}</TableCell>
-                            <TableCell>{log.time}</TableCell>
                             <TableCell>
-                              <Chip label={log.type} size="small" variant="outlined" />
+                              <Typography variant="body2" fontWeight="600" color="primary">
+                                CALL-{new Date().getFullYear()}-{String(log.id).padStart(4, '0')}
+                              </Typography>
                             </TableCell>
-                            <TableCell>{log.duration}</TableCell>
-                            <TableCell>{log.agentName}</TableCell>
-                            <TableCell>{log.notes}</TableCell>
                             <TableCell>
-                              <Chip label={log.status} size="small" color="success" />
+                              <Typography variant="body2" fontWeight="600">
+                                {lead.firstName} {lead.lastName}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                {lead.phone}
+                              </Typography>
+                            </TableCell>
+                            <TableCell>{log.agentName}</TableCell>
+                            <TableCell>
+                              <Chip 
+                                label={log.type} 
+                                size="small" 
+                                variant="outlined"
+                                color={log.type === 'Inbound' ? 'success' : 'primary'}
+                                icon={log.type === 'Inbound' ? <CallIcon /> : <CallIcon />}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Typography variant="body2" fontWeight="600">
+                                {log.duration}
+                              </Typography>
+                            </TableCell>
+                            <TableCell>
+                              <Typography variant="body2">{log.date}</Typography>
+                              <Typography variant="caption" color="text.secondary">{log.time}</Typography>
                             </TableCell>
                             <TableCell align="center">
-                              <Tooltip title="Delete">
-                                <IconButton size="small" onClick={() => handleDeleteCallLog(log.id)}>
-                                  <DeleteIcon />
+                              <Tooltip title="View Details">
+                                <IconButton size="small" onClick={() => handleViewCallDetails(log)}>
+                                  <VisibilityIcon />
                                 </IconButton>
                               </Tooltip>
                             </TableCell>
@@ -1976,7 +2151,12 @@ const LeadDetails = () => {
 
       {/* Add Call Log Dialog */}
       <Dialog open={addCallLogDialog} onClose={() => setAddCallLogDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Add Call Log</DialogTitle>
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CallIcon color="primary" />
+            <Typography variant="h6" fontWeight="600">Add Call Log</Typography>
+          </Box>
+        </DialogTitle>
         <DialogContent>
           <Grid container spacing={2} sx={{ mt: 1 }}>
             <Grid item xs={12} sm={6}>
@@ -1987,8 +2167,8 @@ const LeadDetails = () => {
                   label="Call Type"
                   onChange={(e) => setCallLogForm({ ...callLogForm, type: e.target.value })}
                 >
-                  <MenuItem value="Inbound">Inbound</MenuItem>
-                  <MenuItem value="Outbound">Outbound</MenuItem>
+                  <MenuItem value="Inbound">📞 Inbound</MenuItem>
+                  <MenuItem value="Outbound">📱 Outbound</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -2002,20 +2182,171 @@ const LeadDetails = () => {
               />
             </Grid>
             <Grid item xs={12}>
+              <FormControl fullWidth>
+                <InputLabel>Call Status</InputLabel>
+                <Select
+                  value={callLogForm.status}
+                  label="Call Status"
+                  onChange={(e) => setCallLogForm({ ...callLogForm, status: e.target.value })}
+                >
+                  <MenuItem value="Completed">✅ Completed</MenuItem>
+                  <MenuItem value="Missed">❌ Missed</MenuItem>
+                  <MenuItem value="No Answer">⏰ No Answer</MenuItem>
+                  <MenuItem value="Busy">📵 Busy</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Notes"
+                label="Call Notes & Summary"
                 multiline
-                rows={3}
+                rows={4}
                 value={callLogForm.notes}
                 onChange={(e) => setCallLogForm({ ...callLogForm, notes: e.target.value })}
+                placeholder="Enter detailed notes about the call conversation, customer queries, and outcomes..."
               />
             </Grid>
+
           </Grid>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAddCallLogDialog(false)}>Cancel</Button>
           <Button onClick={handleAddCallLog} variant="contained">Add Call Log</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Call Details Modal */}
+      <Dialog open={callDetailsDialog} onClose={() => setCallDetailsDialog(false)} maxWidth="md" fullWidth>
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CallIcon color="primary" />
+            <Typography variant="h6" fontWeight="600">Call Details</Typography>
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          {selectedCallLog && (
+            <Grid container spacing={3} sx={{ mt: 1 }}>
+              {/* Call Information */}
+              <Grid item xs={12} md={6}>
+                <Card variant="outlined">
+                  <CardContent>
+                    <Typography variant="h6" fontWeight="600" gutterBottom>
+                      📋 Call Information
+                    </Typography>
+                    <Stack spacing={2}>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">Call ID</Typography>
+                        <Typography variant="body1" fontWeight="600">
+                          CALL-{new Date().getFullYear()}-{String(selectedCallLog.id).padStart(4, '0')}
+                        </Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">Date & Time</Typography>
+                        <Typography variant="body1">{selectedCallLog.date} at {selectedCallLog.time}</Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">Duration</Typography>
+                        <Typography variant="body1" fontWeight="600">{selectedCallLog.duration}</Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">Call Type</Typography>
+                        <Chip 
+                          label={selectedCallLog.type} 
+                          size="small" 
+                          color={selectedCallLog.type === 'Inbound' ? 'success' : 'primary'}
+                        />
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">Status</Typography>
+                        <Chip 
+                          label={selectedCallLog.status} 
+                          size="small" 
+                          color={selectedCallLog.status === 'Completed' ? 'success' : 'error'}
+                        />
+                      </Box>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Grid>
+
+              {/* Participants */}
+              <Grid item xs={12} md={6}>
+                <Card variant="outlined">
+                  <CardContent>
+                    <Typography variant="h6" fontWeight="600" gutterBottom>
+                      👥 Participants
+                    </Typography>
+                    <Stack spacing={2}>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">Customer</Typography>
+                        <Typography variant="body1" fontWeight="600">
+                          {lead.firstName} {lead.lastName}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">{lead.phone}</Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">Agent</Typography>
+                        <Typography variant="body1" fontWeight="600">{selectedCallLog.agentName}</Typography>
+                      </Box>
+                      {selectedCallLog.callRating && (
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Call Rating</Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <StarIcon
+                                key={star}
+                                sx={{
+                                  color: star <= selectedCallLog.callRating ? 'warning.main' : 'grey.300',
+                                  fontSize: 20
+                                }}
+                              />
+                            ))}
+                            <Typography variant="body2">({selectedCallLog.callRating}/5)</Typography>
+                          </Box>
+                        </Box>
+                      )}
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Grid>
+
+              {/* Call Summary */}
+              <Grid item xs={12}>
+                <Card variant="outlined">
+                  <CardContent>
+                    <Typography variant="h6" fontWeight="600" gutterBottom>
+                      📝 Call Summary
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 2 }}>
+                      {selectedCallLog.callSummary}
+                    </Typography>
+                    <Divider sx={{ my: 2 }} />
+                    <Typography variant="subtitle2" fontWeight="600" gutterBottom>
+                      Detailed Notes:
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {selectedCallLog.notes}
+                    </Typography>
+                  </CardContent>
+                </Card>
+              </Grid>
+
+
+            </Grid>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCallDetailsDialog(false)}>Close</Button>
+          {selectedCallLog?.followUpRequired && (
+            <Button 
+              variant="contained" 
+              startIcon={<AddIcon />}
+              onClick={() => setFollowUpDialog(true)}
+            >
+              Schedule Follow-up
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
 
@@ -2548,6 +2879,108 @@ const LeadDetails = () => {
             }}
           >
             Convert to Customer
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Schedule Follow-up Dialog */}
+      <Dialog open={followUpDialog} onClose={() => setFollowUpDialog(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AccessTimeIcon color="primary" />
+            <Typography variant="h6" fontWeight="600">Schedule Follow-up</Typography>
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Grid container spacing={2} sx={{ mt: 1 }}>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Follow-up Date"
+                type="date"
+                value={followUpForm.date}
+                onChange={(e) => setFollowUpForm({ ...followUpForm, date: e.target.value })}
+                InputLabelProps={{ shrink: true }}
+                required
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Follow-up Time"
+                type="time"
+                value={followUpForm.time}
+                onChange={(e) => setFollowUpForm({ ...followUpForm, time: e.target.value })}
+                InputLabelProps={{ shrink: true }}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <FormControl fullWidth>
+                <InputLabel>Follow-up Type</InputLabel>
+                <Select
+                  value={followUpForm.type}
+                  label="Follow-up Type"
+                  onChange={(e) => setFollowUpForm({ ...followUpForm, type: e.target.value })}
+                >
+                  <MenuItem value="Call">📞 Call</MenuItem>
+                  <MenuItem value="Email">📧 Email</MenuItem>
+                  <MenuItem value="Meeting">🤝 Meeting</MenuItem>
+                  <MenuItem value="WhatsApp">💬 WhatsApp</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <FormControl fullWidth>
+                <InputLabel>Priority</InputLabel>
+                <Select
+                  value={followUpForm.priority}
+                  label="Priority"
+                  onChange={(e) => setFollowUpForm({ ...followUpForm, priority: e.target.value })}
+                >
+                  <MenuItem value="Low">Low</MenuItem>
+                  <MenuItem value="Medium">Medium</MenuItem>
+                  <MenuItem value="High">High</MenuItem>
+                  <MenuItem value="Urgent">Urgent</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12}>
+              <FormControl fullWidth>
+                <InputLabel>Assign To</InputLabel>
+                <Select
+                  value={followUpForm.assignedTo}
+                  label="Assign To"
+                  onChange={(e) => setFollowUpForm({ ...followUpForm, assignedTo: e.target.value })}
+                >
+                  <MenuItem value="">{lead?.assignedTo || 'Current Agent'}</MenuItem>
+                  {users.map(user => (
+                    <MenuItem key={user.id} value={user.name}>{user.name}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label="Follow-up Notes"
+                multiline
+                rows={3}
+                value={followUpForm.notes}
+                onChange={(e) => setFollowUpForm({ ...followUpForm, notes: e.target.value })}
+                placeholder="Enter specific notes for the follow-up task..."
+              />
+            </Grid>
+          </Grid>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setFollowUpDialog(false)}>Cancel</Button>
+          <Button 
+            onClick={handleScheduleFollowUp} 
+            variant="contained"
+            disabled={!followUpForm.date}
+            startIcon={<AccessTimeIcon />}
+          >
+            Schedule Follow-up
           </Button>
         </DialogActions>
       </Dialog>

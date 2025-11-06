@@ -26,9 +26,11 @@ import {
   Timeline as TimelineIcon,
   DoneAll as DoneAllIcon,
   Description as DocumentIcon,
+  Download as DownloadIcon,
   Alarm as ReminderIcon,
   Assessment as ReportIcon,
   Assessment as AssessmentIcon,
+  RateReview as RateReviewIcon,
   Person as PersonIcon,
   List as ListIcon,
   QuestionAnswer as QRCIcon,
@@ -60,6 +62,7 @@ import {
   School as TrainingIcon,
   Phone as PhoneIcon,
   Timer as TimerIcon,
+  Schedule as ScheduleIcon,
   AssignmentInd as AutoAssignIcon,
   Task as TaskIcon,
   AttachMoney as CommissionIcon,
@@ -130,10 +133,11 @@ const Layout = ({ children }) => {
     message: '',
     severity: 'success'
   });
+  const [expiryWarning, setExpiryWarning] = useState(null);
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout, getDaysUntilExpiry } = useAuth();
   const theme = useTheme();
   const { mode, toggleMode } = useThemeMode();
   const { notifications, unreadCount, markAsRead } = useNotifications();
@@ -159,6 +163,18 @@ const Layout = ({ children }) => {
 
     return () => clearInterval(timer);
   }, []);
+
+  // Check for account expiry warnings
+  useEffect(() => {
+    if (currentUser && getDaysUntilExpiry) {
+      const daysLeft = getDaysUntilExpiry(currentUser);
+      if (daysLeft !== null && daysLeft <= 7 && daysLeft > 0) {
+        setExpiryWarning(daysLeft);
+      } else {
+        setExpiryWarning(null);
+      }
+    }
+  }, [currentUser, getDaysUntilExpiry]);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
@@ -310,6 +326,8 @@ const Layout = ({ children }) => {
     { text: 'Case Tracking', icon: <AssignmentIcon />, path: '/cases', permission: 'cases' },
     { text: 'Closed Cases', icon: <AssignmentTurnedInIcon />, path: '/closed-cases', permission: 'closed-cases' },
     { text: 'Policy Timeline', icon: <TimelineIcon />, path: '/policy-timeline', permission: 'policy-timeline' },
+    { text: 'Policy Proposal Generation', icon: <DocumentIcon />, path: '/policy-proposal', permission: 'cases' },
+    { text: 'Template Downloads', icon: <DownloadIcon />, path: '/template-downloads', permission: 'cases' },
     { text: 'Case Logs', icon: <ListIcon />, path: '/logs', permission: 'logs' },
     { text: 'Email Manager', icon: <EmailIcon />, path: '/renewals/email-manager', permission: 'renewal-email-manager' },
     { text: 'WhatsApp Manager', icon: <WhatsAppIcon />, path: '/renewals/whatsapp-manager', permission: 'renewal-whatsapp-manager' },
@@ -345,12 +363,14 @@ const Layout = ({ children }) => {
   ].filter(item => hasPermission(item.permission));
 
   const automationMenuItems = [
-    { text: 'SLA Monitoring', icon: <TimerIcon />, path: '/sla-monitoring', permission: 'sla_monitoring' },
     { text: 'Auto-Assignment', icon: <AutoAssignIcon />, path: '/auto-assignment', permission: 'auto_assignment' },
-    { text: 'Task Management', icon: <TaskIcon />, path: '/tasks', permission: 'tasks' },
-    { text: 'Commission Tracking', icon: <CommissionIcon />, path: '/commissions', permission: 'commissions' },
+    { text: 'Auto Quote Sharing', icon: <ScheduleIcon />, path: '/auto-quote-sharing', permission: 'settings' },
     { text: 'Workflow Builder', icon: <WorkflowIcon />, path: '/workflows', permission: 'workflows' },
+    { text: 'Task Management', icon: <TaskIcon />, path: '/tasks', permission: 'tasks' },
+    { text: 'SLA Monitoring', icon: <TimerIcon />, path: '/sla-monitoring', permission: 'sla_monitoring' },
+    { text: 'Commission Tracking', icon: <CommissionIcon />, path: '/commissions', permission: 'commissions' },
     { text: 'Call Recording', icon: <CallRecordingIcon />, path: '/call-recording', permission: 'call_recording' },
+    { text: 'Call Quality Monitoring', icon: <RateReviewIcon />, path: '/call-quality-monitoring', permission: 'call_quality_monitoring' },
   ].filter(item => hasPermission(item.permission));
 
   const secondaryMenuItems = [
@@ -642,6 +662,8 @@ const Layout = ({ children }) => {
             </Collapse>
           </>
         )}
+
+
 
 
 
@@ -1022,6 +1044,8 @@ const Layout = ({ children }) => {
 
 
 
+
+
         {/* Main Menu Items */}
         {menuItems.map((item) => (
           <ListItem key={item.text} disablePadding sx={{ display: 'block', mt: 1 }}>
@@ -1209,6 +1233,20 @@ const Layout = ({ children }) => {
                   </Tooltip>
                 )}
               </Box>
+            )}
+
+            {/* Expiry Warning */}
+            {expiryWarning && (
+              <Tooltip title={`Your account expires in ${expiryWarning} day${expiryWarning > 1 ? 's' : ''}`}>
+                <Button
+                  variant="outlined"
+                  color="warning"
+                  size="small"
+                  sx={{ mr: 2, fontSize: '0.75rem' }}
+                >
+                  {expiryWarning} day{expiryWarning > 1 ? 's' : ''} left
+                </Button>
+              </Tooltip>
             )}
 
             {/* QRC Button - Add Inbound Call */}

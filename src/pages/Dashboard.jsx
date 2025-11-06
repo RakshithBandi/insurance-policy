@@ -119,6 +119,28 @@ const Dashboard = () => {
   // Campaign data state
   const [campaignData, setCampaignData] = useState([]);
   
+  // Customer Retention data
+  const customerRetentionData = {
+    overallRetentionRate: 85.2,
+    retentionTrend: [
+      { month: 'Jan', retained: 87.5, churned: 12.5 },
+      { month: 'Feb', retained: 86.2, churned: 13.8 },
+      { month: 'Mar', retained: 88.1, churned: 11.9 },
+      { month: 'Apr', retained: 85.7, churned: 14.3 },
+      { month: 'May', retained: 84.9, churned: 15.1 },
+      { month: 'Jun', retained: 85.2, churned: 14.8 }
+    ],
+    retentionBreakdown: [
+      { category: 'Retained Customers', value: 85.2, count: 8520, color: theme.palette.success.main },
+      { category: 'Churned Customers', value: 14.8, count: 1480, color: theme.palette.error.main }
+    ],
+    segmentRetention: [
+      { segment: 'Premium', retention: 92.3, customers: 2500 },
+      { segment: 'Standard', retention: 87.1, customers: 4200 },
+      { segment: 'Basic', retention: 78.9, customers: 3300 }
+    ]
+  };
+  
   // Channel and Hierarchy Management states
   const [activeManagementTab, setActiveManagementTab] = useState(0);
   
@@ -3087,6 +3109,197 @@ const Dashboard = () => {
                     <Bar yAxisId="right" dataKey="efficiency" fill={alpha(theme.palette.success.main, 0.8)} name="Efficiency (%)" />
                   </BarChart>
                 </ResponsiveContainer>
+              </Paper>
+            </Grow>
+          </Grid>
+        </Grid>
+
+        {/* Customer Retention Analysis */}
+        <Typography variant="h5" gutterBottom sx={{ mt: 6, mb: 3, fontWeight: 600 }}>
+          Customer Retention Analysis
+        </Typography>
+        
+        <Grid container spacing={3} sx={{ mb: 6 }}>
+          {/* Retention Rate Display */}
+          <Grid item xs={12} md={4}>
+            <Grow in={loaded} style={{ transformOrigin: '0 0 0' }} timeout={1100}>
+              <Paper sx={{ p: 3, height: 400, boxShadow: '0 8px 32px rgba(0,0,0,0.1)', textAlign: 'center' }}>
+                <Typography variant="h6" fontWeight="600" gutterBottom>
+                  Overall Customer Retention
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+                  Current retention rate across all customer segments
+                </Typography>
+                <Box sx={{ position: 'relative', display: 'inline-flex', mb: 3 }}>
+                  <Box sx={{ 
+                    width: 200, 
+                    height: 200, 
+                    borderRadius: '50%', 
+                    background: `conic-gradient(${theme.palette.success.main} 0deg ${customerRetentionData.overallRetentionRate * 3.6}deg, ${alpha(theme.palette.grey[300], 0.3)} ${customerRetentionData.overallRetentionRate * 3.6}deg 360deg)`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    <Box sx={{ 
+                      width: 160, 
+                      height: 160, 
+                      borderRadius: '50%', 
+                      bgcolor: 'background.paper',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <Typography variant="h3" fontWeight="700" color="success.main">
+                        {customerRetentionData.overallRetentionRate}%
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Retention Rate
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Box>
+                <Typography variant="h6" color="success.main" fontWeight="600">
+                  {customerRetentionData.retentionBreakdown[0].count.toLocaleString()} Customers Retained
+                </Typography>
+                <Typography variant="body2" color="error.main">
+                  {customerRetentionData.retentionBreakdown[1].count.toLocaleString()} Customers Churned
+                </Typography>
+              </Paper>
+            </Grow>
+          </Grid>
+
+          {/* Retention Breakdown Pie Chart */}
+          <Grid item xs={12} md={4}>
+            <Grow in={loaded} style={{ transformOrigin: '0 0 0' }} timeout={1200}>
+              <Paper sx={{ p: 3, height: 400, boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
+                <Typography variant="h6" fontWeight="600" gutterBottom>
+                  Retention vs Churn Distribution
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                  Customer retention breakdown by status
+                </Typography>
+                <ResponsiveContainer width="100%" height="85%">
+                  <PieChart>
+                    <Pie
+                      data={customerRetentionData.retentionBreakdown}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ category, value }) => `${value}%`}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {customerRetentionData.retentionBreakdown.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip 
+                      formatter={(value, name) => [`${value}%`, name]}
+                      contentStyle={{ 
+                        backgroundColor: theme.palette.mode === 'dark' ? '#2a2a2a' : '#fff',
+                        borderRadius: 8,
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
+                      }} 
+                    />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </Paper>
+            </Grow>
+          </Grid>
+
+          {/* Retention Trends */}
+          <Grid item xs={12} md={4}>
+            <Grow in={loaded} style={{ transformOrigin: '0 0 0' }} timeout={1300}>
+              <Paper sx={{ p: 3, height: 400, boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
+                <Typography variant="h6" fontWeight="600" gutterBottom>
+                  Monthly Retention Trends
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                  Retention rate trends over the last 6 months
+                </Typography>
+                <ResponsiveContainer width="100%" height="85%">
+                  <LineChart data={customerRetentionData.retentionTrend}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                    <XAxis dataKey="month" />
+                    <YAxis domain={[70, 95]} />
+                    <RechartsTooltip 
+                      formatter={(value, name) => [`${value}%`, name === 'retained' ? 'Retained' : 'Churned']}
+                      contentStyle={{ 
+                        backgroundColor: theme.palette.mode === 'dark' ? '#2a2a2a' : '#fff',
+                        borderRadius: 8,
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
+                      }} 
+                    />
+                    <Legend />
+                    <Line 
+                      type="monotone" 
+                      dataKey="retained" 
+                      stroke={theme.palette.success.main} 
+                      strokeWidth={3}
+                      name="Retention Rate"
+                      dot={{ fill: theme.palette.success.main, strokeWidth: 2, r: 4 }}
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="churned" 
+                      stroke={theme.palette.error.main} 
+                      strokeWidth={2}
+                      strokeDasharray="5 5"
+                      name="Churn Rate"
+                      dot={{ fill: theme.palette.error.main, strokeWidth: 2, r: 3 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </Paper>
+            </Grow>
+          </Grid>
+
+          {/* Segment-wise Retention */}
+          <Grid item xs={12}>
+            <Grow in={loaded} style={{ transformOrigin: '0 0 0' }} timeout={1400}>
+              <Paper sx={{ p: 3, boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
+                <Typography variant="h6" fontWeight="600" gutterBottom>
+                  Retention by Customer Segment
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                  Customer retention rates across different service tiers
+                </Typography>
+                <Grid container spacing={3}>
+                  {customerRetentionData.segmentRetention.map((segment, index) => (
+                    <Grid item xs={12} md={4} key={segment.segment}>
+                      <Card sx={{ 
+                        p: 3, 
+                        textAlign: 'center',
+                        border: `2px solid ${segment.retention >= 90 ? theme.palette.success.main : segment.retention >= 85 ? theme.palette.warning.main : theme.palette.error.main}`,
+                        borderRadius: 3
+                      }}>
+                        <Typography variant="h6" fontWeight="600" gutterBottom>
+                          {segment.segment} Tier
+                        </Typography>
+                        <Typography variant="h3" fontWeight="700" 
+                          color={segment.retention >= 90 ? 'success.main' : segment.retention >= 85 ? 'warning.main' : 'error.main'}
+                          sx={{ mb: 1 }}
+                        >
+                          {segment.retention}%
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {segment.customers.toLocaleString()} customers
+                        </Typography>
+                        <Box sx={{ mt: 2 }}>
+                          <LinearProgress 
+                            variant="determinate" 
+                            value={segment.retention}
+                            color={segment.retention >= 90 ? 'success' : segment.retention >= 85 ? 'warning' : 'error'}
+                            sx={{ height: 8, borderRadius: 4 }}
+                          />
+                        </Box>
+                      </Card>
+                    </Grid>
+                  ))}
+                </Grid>
               </Paper>
             </Grow>
           </Grid>
